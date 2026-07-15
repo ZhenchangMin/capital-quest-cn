@@ -41,12 +41,32 @@ const questions: Question[] = [
 const clean = (value: string) =>
   value.trim().toLocaleLowerCase().replace(/[\s·.,，。'’\-]/g, "");
 
-function shuffle<T>(items: T[]) {
+function secureRandomInt(maxExclusive: number) {
+  if (typeof crypto === "undefined" || !crypto.getRandomValues) {
+    return Math.floor(Math.random() * maxExclusive);
+  }
+
+  const values = new Uint32Array(1);
+  const limit = 0x100000000 - (0x100000000 % maxExclusive);
+  do {
+    crypto.getRandomValues(values);
+  } while (values[0] >= limit);
+
+  return values[0] % maxExclusive;
+}
+
+function shuffle<T>(items: T[], avoidFirst?: T) {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = secureRandomInt(i + 1);
     [next[i], next[j]] = [next[j], next[i]];
   }
+
+  if (next.length > 1 && avoidFirst !== undefined && next[0] === avoidFirst) {
+    const swapIndex = 1 + secureRandomInt(next.length - 1);
+    [next[0], next[swapIndex]] = [next[swapIndex], next[0]];
+  }
+
   return next;
 }
 
@@ -97,7 +117,7 @@ export default function Home() {
   function nextQuestion() {
     const next = position + 1;
     if (next >= order.length) {
-      setOrder(shuffle(questions.map((_, i) => i)));
+      setOrder(shuffle(questions.map((_, i) => i), order[position]));
       setPosition(0);
     } else {
       setPosition(next);
@@ -122,7 +142,7 @@ export default function Home() {
   }, [result, position, order]);
 
   function resetGame() {
-    setOrder(shuffle(questions.map((_, i) => i)));
+    setOrder(shuffle(questions.map((_, i) => i), order[position]));
     setPosition(0);
     setAnswer("");
     setResult("idle");
