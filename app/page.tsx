@@ -20,7 +20,7 @@ const questions: Question[] = [
   { country: "土耳其", countryEn: "Türkiye", continent: "亚洲 / 欧洲", flag: "🇹🇷", capital: "安卡拉 · Ankara", answers: ["安卡拉", "ankara"] },
   { country: "瑞士", countryEn: "Switzerland", continent: "欧洲", flag: "🇨🇭", capital: "伯尔尼 · Bern", answers: ["伯尔尼", "伯爾尼", "bern", "berne"] },
   { country: "新西兰", countryEn: "New Zealand", continent: "大洋洲", flag: "🇳🇿", capital: "惠灵顿 · Wellington", answers: ["惠灵顿", "惠靈頓", "wellington"] },
-  { country: "南非", countryEn: "South Africa", continent: "非洲", flag: "🇿🇦", capital: "比勒陀利亚 · Pretoria", answers: ["比勒陀利亚", "比勒陀利亞", "pretoria"] },
+  { country: "南非", countryEn: "South Africa", continent: "非洲", flag: "🇿🇦", capital: "比勒陀利亚 · Pretoria / 开普敦 · Cape Town / 布隆方丹 · Bloemfontein", answers: ["比勒陀利亚", "比勒陀利亞", "pretoria", "开普敦", "開普敦", "capetown", "cape town", "布隆方丹", "布隆芳登", "bloemfontein"] },
   { country: "阿根廷", countryEn: "Argentina", continent: "南美洲", flag: "🇦🇷", capital: "布宜诺斯艾利斯 · Buenos Aires", answers: ["布宜诺斯艾利斯", "布宜諾斯艾利斯", "buenosaires", "buenos aires"] },
   { country: "印度", countryEn: "India", continent: "亚洲", flag: "🇮🇳", capital: "新德里 · New Delhi", answers: ["新德里", "newdelhi", "new delhi"] },
   { country: "挪威", countryEn: "Norway", continent: "欧洲", flag: "🇳🇴", capital: "奥斯陆 · Oslo", answers: ["奥斯陆", "奧斯陸", "oslo"] },
@@ -107,6 +107,20 @@ export default function Home() {
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
+  useEffect(() => {
+    if (result === "idle") return;
+
+    const handleEnter = (event: KeyboardEvent) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        nextQuestion();
+      }
+    };
+
+    window.addEventListener("keydown", handleEnter);
+    return () => window.removeEventListener("keydown", handleEnter);
+  }, [result, position, order]);
+
   function resetGame() {
     setOrder(shuffle(questions.map((_, i) => i)));
     setPosition(0);
@@ -177,7 +191,7 @@ export default function Home() {
                 <strong>{result === "correct" ? "回答正确！" : "差一点！"}</strong>
                 <p>正确答案是 <b>{question.capital}</b></p>
               </div>
-              <button type="button" onClick={nextQuestion}>下一题 →</button>
+              <button type="button" onClick={nextQuestion}>下一题 → <span>按 Enter</span></button>
             </div>
           )}
 
