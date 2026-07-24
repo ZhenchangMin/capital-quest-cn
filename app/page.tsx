@@ -1,46 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {Question, questions} from "./data/questions";
 
-type Question = {
-  country: string;
-  countryEn: string;
-  continent: string;
-  flag: string;
-  capital: string;
-  answers: string[];
-};
-
-const questions: Question[] = [
-  { country: "加拿大", countryEn: "Canada", continent: "北美洲", flag: "🇨🇦", capital: "渥太华 · Ottawa", answers: ["渥太华", "ottawa"] },
-  { country: "澳大利亚", countryEn: "Australia", continent: "大洋洲", flag: "🇦🇺", capital: "堪培拉 · Canberra", answers: ["堪培拉", "canberra"] },
-  { country: "巴西", countryEn: "Brazil", continent: "南美洲", flag: "🇧🇷", capital: "巴西利亚 · Brasília", answers: ["巴西利亚", "巴西里亚", "brasilia", "brasília"] },
-  { country: "日本", countryEn: "Japan", continent: "亚洲", flag: "🇯🇵", capital: "东京 · Tokyo", answers: ["东京", "東京", "tokyo"] },
-  { country: "埃及", countryEn: "Egypt", continent: "非洲", flag: "🇪🇬", capital: "开罗 · Cairo", answers: ["开罗", "開羅", "cairo"] },
-  { country: "土耳其", countryEn: "Türkiye", continent: "亚洲 / 欧洲", flag: "🇹🇷", capital: "安卡拉 · Ankara", answers: ["安卡拉", "ankara"] },
-  { country: "瑞士", countryEn: "Switzerland", continent: "欧洲", flag: "🇨🇭", capital: "伯尔尼 · Bern", answers: ["伯尔尼", "伯爾尼", "bern", "berne"] },
-  { country: "新西兰", countryEn: "New Zealand", continent: "大洋洲", flag: "🇳🇿", capital: "惠灵顿 · Wellington", answers: ["惠灵顿", "惠靈頓", "wellington"] },
-  { country: "南非", countryEn: "South Africa", continent: "非洲", flag: "🇿🇦", capital: "比勒陀利亚 · Pretoria / 开普敦 · Cape Town / 布隆方丹 · Bloemfontein", answers: ["比勒陀利亚", "比勒陀利亞", "pretoria", "开普敦", "開普敦", "capetown", "cape town", "布隆方丹", "布隆芳登", "bloemfontein"] },
-  { country: "阿根廷", countryEn: "Argentina", continent: "南美洲", flag: "🇦🇷", capital: "布宜诺斯艾利斯 · Buenos Aires", answers: ["布宜诺斯艾利斯", "布宜諾斯艾利斯", "buenosaires", "buenos aires"] },
-  { country: "印度", countryEn: "India", continent: "亚洲", flag: "🇮🇳", capital: "新德里 · New Delhi", answers: ["新德里", "newdelhi", "new delhi"] },
-  { country: "挪威", countryEn: "Norway", continent: "欧洲", flag: "🇳🇴", capital: "奥斯陆 · Oslo", answers: ["奥斯陆", "奧斯陸", "oslo"] },
-  { country: "肯尼亚", countryEn: "Kenya", continent: "非洲", flag: "🇰🇪", capital: "内罗毕 · Nairobi", answers: ["内罗毕", "內羅畢", "nairobi"] },
-  { country: "韩国", countryEn: "South Korea", continent: "亚洲", flag: "🇰🇷", capital: "首尔 · Seoul", answers: ["首尔", "首爾", "汉城", "漢城", "seoul"] },
-  { country: "墨西哥", countryEn: "Mexico", continent: "北美洲", flag: "🇲🇽", capital: "墨西哥城 · Mexico City", answers: ["墨西哥城", "mexicocity", "mexico city"] },
-  { country: "葡萄牙", countryEn: "Portugal", continent: "欧洲", flag: "🇵🇹", capital: "里斯本 · Lisbon", answers: ["里斯本", "lisbon", "lisboa"] },
-  { country: "泰国", countryEn: "Thailand", continent: "亚洲", flag: "🇹🇭", capital: "曼谷 · Bangkok", answers: ["曼谷", "bangkok"] },
-  { country: "摩洛哥", countryEn: "Morocco", continent: "非洲", flag: "🇲🇦", capital: "拉巴特 · Rabat", answers: ["拉巴特", "rabat"] },
-  { country: "芬兰", countryEn: "Finland", continent: "欧洲", flag: "🇫🇮", capital: "赫尔辛基 · Helsinki", answers: ["赫尔辛基", "赫爾辛基", "helsinki"] },
-  { country: "秘鲁", countryEn: "Peru", continent: "南美洲", flag: "🇵🇪", capital: "利马 · Lima", answers: ["利马", "利馬", "lima"] },
-  { country: "奥地利", countryEn: "Austria", continent: "欧洲", flag: "🇦🇹", capital: "维也纳 · Vienna", answers: ["维也纳", "維也納", "vienna", "wien"] },
-  { country: "越南", countryEn: "Vietnam", continent: "亚洲", flag: "🇻🇳", capital: "河内 · Hanoi", answers: ["河内", "河內", "hanoi"] },
-  { country: "尼日利亚", countryEn: "Nigeria", continent: "非洲", flag: "🇳🇬", capital: "阿布贾 · Abuja", answers: ["阿布贾", "阿布賈", "abuja"] },
-  { country: "冰岛", countryEn: "Iceland", continent: "欧洲", flag: "🇮🇸", capital: "雷克雅未克 · Reykjavík", answers: ["雷克雅未克", "reykjavik", "reykjavík"] },
-];
-
+// Normalizes user input and stored answers so formatting differences do not affect comparison.
 const clean = (value: string) =>
   value.trim().toLocaleLowerCase().replace(/[\s·.,，。'’\-]/g, "");
 
+// Returns an integer in [0, maxExclusive). Rejection sampling avoids modulo bias.
+// crypto.getRandomValues is preferred; Math.random is only a compatibility fallback.
 function secureRandomInt(maxExclusive: number) {
   if (typeof crypto === "undefined" || !crypto.getRandomValues) {
     return Math.floor(Math.random() * maxExclusive);
@@ -55,6 +23,8 @@ function secureRandomInt(maxExclusive: number) {
   return values[0] % maxExclusive;
 }
 
+// Returns a shuffled copy using Fisher-Yates, leaving the original array unchanged.
+// <T> makes this generic; avoidFirst optionally prevents a given item from appearing first.
 function shuffle<T>(items: T[], avoidFirst?: T) {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i--) {
@@ -70,7 +40,9 @@ function shuffle<T>(items: T[], avoidFirst?: T) {
   return next;
 }
 
+// The page's React component: owns the game state, event handlers, and rendered UI.
 export default function Home() {
+  // React state: each setter updates its value and schedules the component to render again.
   const [order, setOrder] = useState<number[]>(() => questions.map((_, i) => i));
   const [position, setPosition] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -79,20 +51,24 @@ export default function Home() {
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
   const [answered, setAnswered] = useState(0);
+  // Holds the real <input> DOM element without causing re-renders when it changes.
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Runs once after the component mounts in the browser: shuffle questions and load saved best streak.
   useEffect(() => {
     setOrder(shuffle(questions.map((_, i) => i)));
     const saved = Number(localStorage.getItem("capital-quiz-best") || 0);
     setBest(saved);
   }, []);
 
+  // Values derived from current state; they do not need their own useState variables.
   const question = questions[order[position] ?? 0];
   const accuracy = useMemo(
     () => (answered ? Math.round((score / answered) * 100) : 0),
     [answered, score],
   );
 
+  // Handles form submission, checks the answer, and updates score/streak/result state.
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!answer.trim() || result !== "idle") return;
@@ -114,6 +90,7 @@ export default function Home() {
     }
   }
 
+  // Advances within the shuffled order, or starts a newly shuffled round at the end.
   function nextQuestion() {
     const next = position + 1;
     if (next >= order.length) {
@@ -127,6 +104,7 @@ export default function Home() {
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
+  // While feedback is visible, listen for Enter globally; the returned function removes the listener.
   useEffect(() => {
     if (result === "idle") return;
 
@@ -141,6 +119,7 @@ export default function Home() {
     return () => window.removeEventListener("keydown", handleEnter);
   }, [result, position, order]);
 
+  // Starts a fresh round and clears session statistics, but keeps the saved best streak.
   function resetGame() {
     setOrder(shuffle(questions.map((_, i) => i), order[position]));
     setPosition(0);
@@ -190,6 +169,7 @@ export default function Home() {
           <div className="rule" />
           <p className="prompt">这个国家的首都是？</p>
 
+          {/* Show the answer form before submission; otherwise show feedback and navigation. */}
           {result === "idle" ? (
             <form onSubmit={submit} className="answer-form">
               <label htmlFor="capital-answer" className="sr-only">输入首都名称</label>
